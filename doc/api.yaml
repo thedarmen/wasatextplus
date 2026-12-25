@@ -55,6 +55,37 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized"}
         "400": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/InternalServerError" }
+  /users:
+    get: 
+      tags: ["users"]
+      operationId: searchUsers
+      summary: Get list of users
+      description: Gives a list of all users or users that pass the search query.
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Text to search in the usernames
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 16
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties: 
+                  users:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+        "401": { $ref: "#/components/responses/Unauthorized"}
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
 components:
   schemas:
@@ -67,6 +98,20 @@ components:
           minLength: 3
           maxLength: 16
           example: Cristiano
+    User:
+      type: object
+      required: [userId, name]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 16
+          example: Cristiano
+        userId:
+          type: string
+          example: Hjk432k
+
+
   securitySchemes:
     bearerAuth:
       type: http
