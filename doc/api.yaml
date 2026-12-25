@@ -5,11 +5,14 @@ info:
   version: 1.0.0
 servers:
   - url: http://localhost:3000
+security:
+  - bearerAuth: []
 paths:
   /session:
     post:
       tags: ["login"]
       operationId: doLogin
+      security: []
       summary: Logs in the user
       description: Log-in with username. Returns the user ID.
       requestBody:
@@ -32,6 +35,27 @@ paths:
                     example: abcdef012345
         "400": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/InternalServerError" }
+  /users/me/name:
+    put:
+      tags: ["users"]
+      operationId: setMyUserName
+      summary: Change my username
+      description: Changes the username of existing user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserName"
+      responses:
+        "204":
+          description: Username is changed succesfully
+        "409": 
+          description: Username is taken.
+        "401": { $ref: "#/components/responses/Unauthorized"}
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+
 components:
   schemas:
     UserName:
@@ -43,7 +67,16 @@ components:
           minLength: 3
           maxLength: 16
           example: Cristiano
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The user identifier returned by doLogin
   responses:
+    Unauthorized:
+      description: The Authorization header is missing or the user does not exist.
+    NotFound:
+      description: The path is not found.
     BadRequest:
       description: The request was not compliant with the documentation
     InternalServerError:
