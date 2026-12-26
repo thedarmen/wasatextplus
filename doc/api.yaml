@@ -86,6 +86,212 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized"}
         "400": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/InternalServerError" }
+  /users/me:
+    get:
+      tags: ["users"]
+      operationId: getMyProfile
+      summary: Get my profile
+      description: Returns the name and the photo of the logged-in user.
+      responses:
+        "200":
+          description: My profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /users/me/photo:
+    put:
+      tags: ["users"]
+      operationId: setMyPhoto
+      summary: Change my profile photo
+      description: Sets a file uploaded before (see createUpload) as my profile photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhotoFile"
+      responses:
+        "204":
+          description: Photo is changed successfully
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/FileNotUploaded" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /uploads:
+    post:
+      tags: ["files"]
+      operationId: createUpload
+      summary: Ask to upload a file
+      description: Checks the file details and returns the file ID and a temporary URL. The client then sends the file directly to the storage with a PUT to that URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUpload"
+      responses:
+        "201":
+          description: Upload is allowed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fileId, uploadUrl]
+                properties:
+                  fileId:
+                    type: string
+                    example: f81d4fae7dec
+                  uploadUrl:
+                    type: string
+                    example: http://localhost:3900/wasatextplus/f81d4fae7dec?signature=abc
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413":
+          description: The file is larger than the limit set in the backend.
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /files/{fileId}:
+    get:
+      tags: ["files"]
+      operationId: getFile
+      summary: Get a download link
+      description: Returns the file details with a new temporary download URL. Only for users who are allowed to see the file.
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: ID of the file
+          schema:
+            type: string
+            example: f81d4fae7dec
+      responses:
+        "200":
+          description: File details and download URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/File"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations:
+    get:
+      tags: ["conversations"]
+      operationId: getMyConversations
+      summary: Get my conversations
+      description: Returns all my private chats and groups, the one with the latest message first. Messages in them are marked as received by me.
+      responses:
+        "200":
+          description: List of my conversations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversations]
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Conversation"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+    post:
+      tags: ["conversations"]
+      operationId: startConversation
+      summary: Start a private chat
+      description: Creates a private chat with another user. If the chat already exists, returns it and creates nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId:
+                  type: string
+                  example: Hjk432k
+      responses:
+        "201":
+          description: New chat is created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "307":
+          description: The chat already existed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations/{conversationId}:
+    get:
+      tags: ["conversations"]
+      operationId: getConversation
+      summary: Open a conversation
+      description: Returns the members and the messages of a conversation, newest message first.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+        - name: before
+          in: query
+          required: false
+          description: ID of a message. Returns only messages older than it.
+          schema:
+            type: string
+            example: m7Qx21
+        - name: limit
+          in: query
+          required: false
+          description: How many messages to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Conversation with its messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationDetails"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations/{conversationId}/read-marker:
+    put:
+      tags: ["conversations"]
+      operationId: setReadMarker
+      summary: Mark messages as read
+      description: Saves that I have read the conversation up to this message.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messageId]
+              properties:
+                messageId:
+                  type: string
+                  example: m7Qx21
+      responses:
+        "204":
+          description: Messages are marked as read
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
 components:
   schemas:
@@ -110,8 +316,181 @@ components:
         userId:
           type: string
           example: Hjk432k
+        photo:
+          $ref: "#/components/schemas/File"
+    PhotoFile:
+      type: object
+      required: [fileId]
+      properties:
+        fileId:
+          type: string
+          example: f81d4fae7dec
+    NewUpload:
+      type: object
+      required: [fileName, mimeType, size]
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: holiday.jpg
+        mimeType:
+          type: string
+          minLength: 3
+          maxLength: 127
+          example: image/jpeg
+        size:
+          type: integer
+          description: Size of the file in bytes
+          minimum: 1
+          example: 48213
+    File:
+      type: object
+      required: [fileId, fileName, mimeType, size, downloadUrl]
+      properties:
+        fileId:
+          type: string
+          example: f81d4fae7dec
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: holiday.jpg
+        mimeType:
+          type: string
+          minLength: 3
+          maxLength: 127
+          example: image/jpeg
+        size:
+          type: integer
+          description: Size of the file in bytes
+          minimum: 1
+          example: 48213
+        downloadUrl:
+          type: string
+          description: Temporary URL to download the file
+          example: http://localhost:3900/wasatextplus/f81d4fae7dec?signature=xyz
+    Conversation:
+      type: object
+      description: One row in the list of conversations
+      required: [conversationId, type, name]
+      properties:
+        conversationId:
+          type: string
+          example: c93Kd8
+        type:
+          type: string
+          enum: [private, group]
+        name:
+          type: string
+          description: Name of the group or of the other user
+          minLength: 1
+          maxLength: 50
+          example: Cristiano
+        photo:
+          $ref: "#/components/schemas/File"
+        lastMessage:
+          $ref: "#/components/schemas/MessagePreview"
+        unreadCount:
+          type: integer
+          minimum: 0
+          example: 2
+    ConversationDetails:
+      type: object
+      description: An open conversation
+      required: [conversation, members, messages]
+      properties:
+        conversation:
+          $ref: "#/components/schemas/Conversation"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+    MessagePreview:
+      type: object
+      description: Short version of a message, for the list of conversations and for replies
+      required: [messageId, senderName, timestamp, kind]
+      properties:
+        messageId:
+          type: string
+          example: m7Qx21
+        senderName:
+          type: string
+          minLength: 3
+          maxLength: 16
+          example: Cristiano
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-12-26T17:30:00Z"
+        kind:
+          type: string
+          description: Tells the app to show the text or an icon
+          enum: [text, photo, file]
+        snippet:
+          type: string
+          description: Beginning of the text
+          minLength: 1
+          maxLength: 100
+          example: See you at
+    Message:
+      type: object
+      required: [messageId, sender, timestamp, forwarded, reactions]
+      properties:
+        messageId:
+          type: string
+          example: m7Qx21
+        sender:
+          $ref: "#/components/schemas/User"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-12-26T17:30:00Z"
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          example: See you at the exam
+        file:
+          $ref: "#/components/schemas/File"
+        replyTo:
+          $ref: "#/components/schemas/MessagePreview"
+        forwarded:
+          type: boolean
+          example: false
+        reactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reaction"
+        status:
+          type: string
+          description: Checkmarks, only for messages sent by me
+          enum: [sent, received, read]
+    Reaction:
+      type: object
+      required: [user, emoji]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        emoji:
+          type: string
+          minLength: 1
+          maxLength: 32
+          example: "👍"
 
-
+  parameters:
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      description: ID of a private chat or a group
+      schema:
+        type: string
+        example: c93Kd8
   securitySchemes:
     bearerAuth:
       type: http
@@ -121,7 +500,9 @@ components:
     Unauthorized:
       description: The Authorization header is missing or the user does not exist.
     NotFound:
-      description: The path is not found.
+      description: The resource does not exist or the user is not allowed to see it.
+    FileNotUploaded:
+      description: The file is not in the storage yet.
     BadRequest:
       description: The request was not compliant with the documentation
     InternalServerError:
