@@ -398,6 +398,103 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/InternalServerError" }
+  /groups:
+    post:
+      tags: ["groups"]
+      operationId: createGroup
+      summary: Create a group
+      description: Creates a group with me and the given users. The group is a conversation, so its ID is also a conversation ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewGroup"
+      responses:
+        "201":
+          description: Group is created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /groups/{groupId}/name:
+    put:
+      tags: ["groups"]
+      operationId: setGroupName
+      summary: Change the group name
+      description: Changes the name of a group. Any member can do it.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupName"
+      responses:
+        "204":
+          description: Group name is changed
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /groups/{groupId}/photo:
+    put:
+      tags: ["groups"]
+      operationId: setGroupPhoto
+      summary: Change the group photo
+      description: Sets a file uploaded before as the group photo. Any member can do it.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhotoFile"
+      responses:
+        "204":
+          description: Group photo is changed
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/FileNotUploaded" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /groups/{groupId}/members/{userId}:
+    put:
+      tags: ["groups"]
+      operationId: addToGroup
+      summary: Add a user to a group
+      description: Adds a user to a group. Only members can add others. If the user is already in the group, nothing changes.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "204":
+          description: The user is in the group
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /groups/{groupId}/members/me:
+    delete:
+      tags: ["groups"]
+      operationId: leaveGroup
+      summary: Leave a group
+      description: Removes me from a group. My old messages stay.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "204":
+          description: I am not in the group anymore
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
 components:
   schemas:
@@ -628,6 +725,29 @@ components:
           minLength: 1
           maxLength: 32
           example: "👍"
+    GroupName:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: WASA students
+    NewGroup:
+      type: object
+      required: [name, memberIds]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: WASA students
+        memberIds:
+          type: array
+          items:
+            type: string
+            example: Hjk432k
 
   parameters:
     ConversationId:
@@ -646,6 +766,22 @@ components:
       schema:
         type: string
         example: m7Qx21
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      description: ID of a group
+      schema:
+        type: string
+        example: c93Kd8
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: ID of the user to add
+      schema:
+        type: string
+        example: Hjk432k
   securitySchemes:
     bearerAuth:
       type: http
