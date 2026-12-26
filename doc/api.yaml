@@ -221,7 +221,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Conversation"
-        "307":
+        "200":
           description: The chat already existed
           content:
             application/json:
@@ -288,6 +288,112 @@ paths:
       responses:
         "204":
           description: Messages are marked as read
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations/{conversationId}/messages:
+    post:
+      tags: ["messages"]
+      operationId: sendMessage
+      summary: Send a message
+      description: Sends a text, a file or both to a conversation. With replyToId it is a reply to that message.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewMessage"
+      responses:
+        "201":
+          description: Message is sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/FileNotUploaded" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations/{conversationId}/messages/{messageId}:
+    delete:
+      tags: ["messages"]
+      operationId: deleteMessage
+      summary: Delete my message
+      description: Deletes a message for everyone. Only the sender can delete it.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/MessageId"
+      responses:
+        "204":
+          description: Message is deleted
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations/{conversationId}/messages/{messageId}/forwards:
+    post:
+      tags: ["messages"]
+      operationId: forwardMessage
+      summary: Forward a message
+      description: Sends the message again to another conversation or to a user. If there is a file, the new message uses the same file ID, the file is not copied.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/MessageId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForwardTarget"
+      responses:
+        "201":
+          description: Message is forwarded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+  /conversations/{conversationId}/messages/{messageId}/reactions/me:
+    put:
+      tags: ["messages"]
+      operationId: commentMessage
+      summary: Add my reaction
+      description: Sets my reaction to a message. If I already have one, the new one replaces it.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/MessageId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewReaction"
+      responses:
+        "204":
+          description: Reaction is set
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+    delete:
+      tags: ["messages"]
+      operationId: uncommentMessage
+      summary: Remove my reaction
+      description: Removes my reaction from a message. If there is none, nothing changes.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/MessageId"
+      responses:
+        "204":
+          description: Reaction is removed
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -373,7 +479,7 @@ components:
     Conversation:
       type: object
       description: One row in the list of conversations
-      required: [conversationId, type, name]
+      required: [conversationId, type, name, unreadCount]
       properties:
         conversationId:
           type: string
@@ -481,6 +587,47 @@ components:
           minLength: 1
           maxLength: 32
           example: "👍"
+    NewMessage:
+      type: object
+      description: Must have a text, a file or both
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          example: See you at the exam
+        fileId:
+          type: string
+          example: f81d4fae7dec
+        replyToId:
+          type: string
+          description: ID of the message I reply to
+          example: m7Qx21
+      anyOf:
+        - required: [text]
+        - required: [fileId]
+    ForwardTarget:
+      type: object
+      description: Exactly one of the two
+      properties:
+        conversationId:
+          type: string
+          example: c93Kd8
+        userId:
+          type: string
+          example: Hjk432k
+      oneOf:
+        - required: [conversationId]
+        - required: [userId]
+    NewReaction:
+      type: object
+      required: [emoji]
+      properties:
+        emoji:
+          type: string
+          minLength: 1
+          maxLength: 32
+          example: "👍"
 
   parameters:
     ConversationId:
@@ -491,6 +638,14 @@ components:
       schema:
         type: string
         example: c93Kd8
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      description: ID of a message
+      schema:
+        type: string
+        example: m7Qx21
   securitySchemes:
     bearerAuth:
       type: http
@@ -499,6 +654,8 @@ components:
   responses:
     Unauthorized:
       description: The Authorization header is missing or the user does not exist.
+    Forbidden:
+      description: The user can see the resource but is not allowed to do this.
     NotFound:
       description: The resource does not exist or the user is not allowed to see it.
     FileNotUploaded:
