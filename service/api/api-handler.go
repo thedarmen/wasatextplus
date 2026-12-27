@@ -7,6 +7,8 @@ import (
 // Handler returns an instance of chi.Mux that handles the APIs registered here
 func (rt *_router) Handler() http.Handler {
 	// Register routes
+	rt.router.Post("/session", rt.doLogin)
+
 	rt.router.Get("/", rt.getHelloWorld)
 
 	// Example of a route with its own middleware, attached with With(...)

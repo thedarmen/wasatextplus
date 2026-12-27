@@ -3,15 +3,10 @@ Package database defines the contract between the app and its data layer. All da
 a persistent database is hidden behind the AppDatabase interface: the rest of the program (for example the API
 handlers) depends only on that interface, never on a concrete database.
 
-Each supported database has its own implementation in a sub-package, with its own SQL and its own migrations:
+The implementation for PostgreSQL is in service/database/postgres, with its SQL and its migrations. Its constructor opens
+the connection, applies pending migrations and returns an AppDatabase:
 
-  - service/database/sqlite: SQLite (a local file), the default
-  - service/database/postgres: PostgreSQL
-
-Both constructors open the connection, apply pending migrations and return an AppDatabase:
-
-	db, err := sqlite.New(ctx, "/tmp/decaf.db")
-	// or: db, err := postgres.New(ctx, "postgres://user:password@localhost:5432/decaf?sslmode=disable")
+	db, err := postgres.New(ctx, "postgres://user:password@localhost:5432/decaf?sslmode=disable")
 	if err != nil {
 		return err
 	}
@@ -28,6 +23,9 @@ import "errors"
 type AppDatabase interface {
 	GetName() (string, error)
 	SetName(name string) error
+
+	// DoLogin returns the ID of the user with this name. If the user does not exist, it is created.
+	DoLogin(name string) (string, error)
 
 	Ping() error
 	Close() error

@@ -28,9 +28,7 @@ import (
 	"errors"
 	"fmt"
 	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/api"
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database"
 	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database/postgres"
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database/sqlite"
 	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/objectstorage"
 	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/objectstorage/s3"
 	"github.com/ardanlabs/conf/v3"
@@ -83,17 +81,11 @@ func run() error {
 	// Start Database: open the configured database and apply pending migrations
 	// before the API starts serving requests.
 	logger.Println("initializing database support")
-	var db database.AppDatabase
-	switch strings.ToLower(cfg.DB.Driver) {
-	case "sqlite":
-		logger.Infof("using SQLite database %s", cfg.DB.Filename)
-		db, err = sqlite.New(context.Background(), cfg.DB.Filename)
-	case "postgres":
-		logger.Info("using PostgreSQL database")
-		db, err = postgres.New(context.Background(), cfg.DB.DSN)
-	default:
-		err = fmt.Errorf("unsupported database driver %q (use \"sqlite\" or \"postgres\")", cfg.DB.Driver)
+	if strings.ToLower(cfg.DB.Driver) != "postgres" {
+		return fmt.Errorf("unsupported database driver %q (use \"postgres\")", cfg.DB.Driver)
 	}
+	logger.Info("using PostgreSQL database")
+	db, err := postgres.New(context.Background(), cfg.DB.DSN)
 	if err != nil {
 		logger.WithError(err).Error("error initializing the database")
 		return fmt.Errorf("initializing the database: %w", err)

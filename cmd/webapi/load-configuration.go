@@ -25,13 +25,10 @@ type WebAPIConfiguration struct {
 	}
 	Debug bool
 	DB    struct {
-		// Driver selects the database engine: "sqlite" or "postgres".
-		Driver string `conf:"default:sqlite"`
-		// Filename is the SQLite database file (used only when Driver is "sqlite").
-		Filename string `conf:"default:/tmp/decaf.db"`
-		// DSN is the PostgreSQL connection string (used only when Driver is "postgres"), e.g.
-		// postgres://user:password@localhost:5432/decaf?sslmode=disable
-		DSN string `conf:"mask"`
+		// Driver selects the database engine. Only "postgres" is supported.
+		Driver string `conf:"required"`
+		// DSN is the PostgreSQL connection string.
+		DSN string `conf:"mask,required"`
 	}
 	// S3 configures the (optional) S3-compatible object storage. It is enabled only when Endpoint is set; then all
 	// the other fields are required.
