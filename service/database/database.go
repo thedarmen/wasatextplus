@@ -27,6 +27,12 @@ type AppDatabase interface {
 	// DoLogin returns the ID of the user with this name. If the user does not exist, it is created.
 	DoLogin(name string) (string, error)
 
+	// UserExists tells if there is a user with this ID.
+	UserExists(id string) (bool, error)
+
+	// SetMyUserName changes the name of a user. If another user has this name, it returns ErrNameTaken.
+	SetMyUserName(id string, name string) error
+
 	Ping() error
 	Close() error
 }
@@ -34,3 +40,6 @@ type AppDatabase interface {
 // ErrNameNotFound is returned by GetName when no name has been stored yet. The
 // API layer translates it into an HTTP 404 response.
 var ErrNameNotFound = errors.New("name not found")
+
+// ErrNameTaken is returned when another user already has the same name.
+var ErrNameTaken = errors.New("name already taken")
