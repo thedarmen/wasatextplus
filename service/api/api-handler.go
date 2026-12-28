@@ -9,6 +9,8 @@ func (rt *_router) Handler() http.Handler {
 	// Register routes
 	rt.router.Post("/session", rt.doLogin)
 	rt.router.Put("/users/me/name", rt.setMyUserName)
+	rt.router.Get("/users/me", rt.getMyProfile)
+	rt.router.Get("/users", rt.searchUsers)
 
 	rt.router.Get("/", rt.getHelloWorld)
 

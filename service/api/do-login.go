@@ -22,21 +22,21 @@ type loginResult struct {
 func (rt *_router) doLogin(w http.ResponseWriter, r *http.Request) {
 	ctx := reqcontext.FromContext(r.Context())
 
-	// 1. Read the body
+	// Read the body
 	var body userName
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	// 2. Check the name
+	// Check the name
 	length := utf8.RuneCountInString(body.Name)
 	if length < 3 || length > 16 {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	// 3. Ask the database
+	// Ask the database
 	id, err := rt.db.DoLogin(body.Name)
 	if err != nil {
 		ctx.Logger.WithError(err).Error("cannot log in the user")
@@ -44,7 +44,7 @@ func (rt *_router) doLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 4. Send the answer
+	// Send the answer
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(loginResult{Identifier: id}); err != nil {

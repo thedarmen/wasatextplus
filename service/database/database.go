@@ -19,6 +19,12 @@ package database
 
 import "errors"
 
+// User is a row of the users table.
+type User struct {
+	ID   string
+	Name string
+}
+
 // AppDatabase is the high level interface for the DB
 type AppDatabase interface {
 	GetName() (string, error)
@@ -32,6 +38,13 @@ type AppDatabase interface {
 
 	// SetMyUserName changes the name of a user. If another user has this name, it returns ErrNameTaken.
 	SetMyUserName(id string, name string) error
+
+	// GetUser returns the user with this ID.
+	GetUser(id string) (User, error)
+
+	// SearchUsers returns the users whose name contains this text, sorted by name. With an empty text it returns all
+	// users.
+	SearchUsers(text string) ([]User, error)
 
 	Ping() error
 	Close() error
