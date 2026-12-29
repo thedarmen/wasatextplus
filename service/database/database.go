@@ -46,6 +46,10 @@ type AppDatabase interface {
 	// users.
 	SearchUsers(text string) ([]User, error)
 
+	// StartConversation returns the ID of the private chat between two users. If there is no chat yet, it is created
+	// and the second value is true.
+	StartConversation(me string, other string) (string, bool, error)
+
 	Ping() error
 	Close() error
 }

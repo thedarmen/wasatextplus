@@ -11,6 +11,7 @@ func (rt *_router) Handler() http.Handler {
 	rt.router.Put("/users/me/name", rt.setMyUserName)
 	rt.router.Get("/users/me", rt.getMyProfile)
 	rt.router.Get("/users", rt.searchUsers)
+	rt.router.Post("/conversations", rt.startConversation)
 
 	rt.router.Get("/", rt.getHelloWorld)
 
