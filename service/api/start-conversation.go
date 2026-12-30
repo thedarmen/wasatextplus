@@ -12,14 +12,6 @@ type newConversation struct {
 	UserID string `json:"userId"`
 }
 
-// conversation is one row in the list of conversations (Conversation in api.yaml).
-type conversation struct {
-	ConversationID string `json:"conversationId"`
-	Type           string `json:"type"`
-	Name           string `json:"name"`
-	UnreadCount    int    `json:"unreadCount"`
-}
-
 // Opens the private chat with another user. If it does not exist, it is created.
 func (rt *_router) startConversation(w http.ResponseWriter, r *http.Request) {
 	ctx := reqcontext.FromContext(r.Context())
@@ -57,10 +49,10 @@ func (rt *_router) startConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A private chat has the name of the other user
-	other, err := rt.db.GetUser(body.UserID)
+	// Read the chat as it appears in my list
+	chat, err := rt.db.GetConversation(id, userID)
 	if err != nil {
-		ctx.Logger.WithError(err).Error("cannot get the other user")
+		ctx.Logger.WithError(err).Error("cannot get the conversation")
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -70,5 +62,5 @@ func (rt *_router) startConversation(w http.ResponseWriter, r *http.Request) {
 	if created {
 		status = http.StatusCreated
 	}
-	sendJSON(w, ctx, status, conversation{ConversationID: id, Type: "private", Name: other.Name})
+	sendJSON(w, ctx, status, toConversation(chat))
 }
