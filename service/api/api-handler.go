@@ -20,6 +20,10 @@ func (rt *_router) Handler() http.Handler {
 	rt.router.Post("/conversations/{conversationId}/messages/{messageId}/forwards", rt.forwardMessage)
 	rt.router.Put("/conversations/{conversationId}/messages/{messageId}/reactions/me", rt.commentMessage)
 	rt.router.Delete("/conversations/{conversationId}/messages/{messageId}/reactions/me", rt.uncommentMessage)
+	rt.router.Post("/groups", rt.createGroup)
+	rt.router.Put("/groups/{groupId}/name", rt.setGroupName)
+	rt.router.Put("/groups/{groupId}/members/{userId}", rt.addToGroup)
+	rt.router.Delete("/groups/{groupId}/members/me", rt.leaveGroup)
 
 	rt.router.Get("/", rt.getHelloWorld)
 

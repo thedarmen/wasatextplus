@@ -100,6 +100,19 @@ type AppDatabase interface {
 	// GetConversation returns one conversation of a user.
 	GetConversation(id string, me string) (Conversation, error)
 
+	// CreateGroup creates a group with these users and returns its ID. If one of the users does not exist, it returns
+	// ErrUserNotFound.
+	CreateGroup(name string, userIDs []string) (string, error)
+
+	// SetGroupName changes the name of a group.
+	SetGroupName(id string, name string) error
+
+	// AddToGroup adds a user to a group. If the user is already there, nothing changes.
+	AddToGroup(groupID string, userID string) error
+
+	// LeaveGroup removes a user from a group. If it was the last member, the group is deleted with its messages.
+	LeaveGroup(groupID string, userID string) error
+
 	// IsMember tells if a user is in a conversation.
 	IsMember(conversationID string, userID string) (bool, error)
 
@@ -147,3 +160,6 @@ var ErrNameNotFound = errors.New("name not found")
 
 // ErrNameTaken is returned when another user already has the same name.
 var ErrNameTaken = errors.New("name already taken")
+
+// ErrUserNotFound is returned when a user does not exist.
+var ErrUserNotFound = errors.New("user not found")
