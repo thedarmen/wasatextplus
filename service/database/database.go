@@ -53,7 +53,14 @@ type Message struct {
 	Text      string
 	Forwarded bool
 	ReplyTo   *MessagePreview // nil if it is not a reply
-	Status    string          // checkmarks: sent, received or read. Empty for messages of other users
+	Reactions []Reaction
+	Status    string // checkmarks: sent, received or read. Empty for messages of other users
+}
+
+// Reaction is the emoji of a user on a message.
+type Reaction struct {
+	User  User
+	Emoji string
 }
 
 // NewMessage is a message to send. ReplyTo is empty if it is not a reply.
@@ -111,6 +118,18 @@ type AppDatabase interface {
 
 	// MessageExists tells if a message is in this conversation.
 	MessageExists(conversationID string, messageID string) (bool, error)
+
+	// DeleteMessage deletes a message for everyone.
+	DeleteMessage(id string) error
+
+	// ForwardMessage sends an old message again, to another conversation. It returns the ID of the new message.
+	ForwardMessage(messageID string, conversationID string, senderID string) (string, error)
+
+	// SetReaction saves the reaction of a user to a message. If there is already one, the emoji is replaced.
+	SetReaction(messageID string, userID string, emoji string) error
+
+	// DeleteReaction removes the reaction of a user from a message.
+	DeleteReaction(messageID string, userID string) error
 
 	// SetReceived marks all the messages in the conversations of a user as received.
 	SetReceived(userID string) error

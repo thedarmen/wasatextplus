@@ -64,6 +64,10 @@ func toConversation(c database.Conversation) conversation {
 }
 
 func toMessage(m database.Message) message {
+	reactions := []reaction{}
+	for _, r := range m.Reactions {
+		reactions = append(reactions, reaction{User: toUser(r.User), Emoji: r.Emoji})
+	}
 	return message{
 		MessageID: m.ID,
 		Sender:    toUser(m.Sender),
@@ -71,7 +75,7 @@ func toMessage(m database.Message) message {
 		Text:      m.Text,
 		ReplyTo:   toPreview(m.ReplyTo),
 		Forwarded: m.Forwarded,
-		Reactions: []reaction{},
+		Reactions: reactions,
 		Status:    m.Status,
 	}
 }

@@ -16,6 +16,10 @@ func (rt *_router) Handler() http.Handler {
 	rt.router.Get("/conversations/{conversationId}", rt.getConversation)
 	rt.router.Put("/conversations/{conversationId}/read-marker", rt.setReadMarker)
 	rt.router.Post("/conversations/{conversationId}/messages", rt.sendMessage)
+	rt.router.Delete("/conversations/{conversationId}/messages/{messageId}", rt.deleteMessage)
+	rt.router.Post("/conversations/{conversationId}/messages/{messageId}/forwards", rt.forwardMessage)
+	rt.router.Put("/conversations/{conversationId}/messages/{messageId}/reactions/me", rt.commentMessage)
+	rt.router.Delete("/conversations/{conversationId}/messages/{messageId}/reactions/me", rt.uncommentMessage)
 
 	rt.router.Get("/", rt.getHelloWorld)
 

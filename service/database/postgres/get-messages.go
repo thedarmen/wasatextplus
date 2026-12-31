@@ -76,5 +76,8 @@ func (db *postgresDB) readMessages(query string, args ...any) ([]database.Messag
 		}
 		messages = append(messages, m)
 	}
-	return messages, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return messages, db.addReactions(messages)
 }
